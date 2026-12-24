@@ -1,7 +1,7 @@
 import type { PickedFile } from './files';
 
 export function pickCsv(): Promise<PickedFile | null> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.csv,text/csv';
@@ -11,14 +11,11 @@ export function pickCsv(): Promise<PickedFile | null> {
         resolve(null);
         return;
       }
-      file.text().then(
-        (text) => resolve({ name: file.name, text }),
-        () => resolve(null),
-      );
+      file.text().then((text) => resolve({ name: file.name, text }), reject);
     };
-    // A browser gives no cancel event, so a dismissed picker simply never
-    // resolves. That is fine: nothing is waiting on it but a dialog that
-    // should not appear.
+    // Settings disables Import and Export until this settles, so a dismissed
+    // picker must not leave it pending.
+    input.oncancel = () => resolve(null);
     input.click();
   });
 }
