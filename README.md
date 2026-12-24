@@ -44,8 +44,9 @@ Download the APK from the [Releases page](https://github.com/grantstephens/Remin
 and open it. Android will warn you about installing from an unknown source, because the
 app is signed with the project's own key rather than distributed through Play.
 
-> **On permissions:** every release declares **no Android permissions at all**. Check any
-> release for yourself with `aapt dump permissions <apk>` — the list is empty.
+> **On permissions:** releases declare a single Android permission, `INTERNET`, used only
+> by the opt-in analytics toggle. Check any release for yourself with
+> `aapt dump permissions <apk>`.
 
 ## Using it
 

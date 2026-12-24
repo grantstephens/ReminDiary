@@ -1,7 +1,16 @@
-import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
-import type { JournalDate } from './domain/date';
+import { today, type JournalDate } from './domain/date';
 import type { Store } from './domain/store';
+import { onAppShown } from './platform/lifecycle';
 
 /** A guard returns true when it is safe to leave the screen that registered it. */
 export type UnsavedGuard = () => Promise<boolean>;
@@ -13,6 +22,12 @@ export interface JournalValue {
    * test can pin "today" the same way nowFunc does in the Go app's UI tests.
    */
   now: () => Date;
+  /**
+   * currentDay is today's date as of the last time the app came to the front.
+   * Screens depend on it so that one left in memory overnight does not go on
+   * treating yesterday as today.
+   */
+  currentDay: JournalDate;
   /**
    * revision changes whenever stored data changed underneath the screens. The
    * derived screens depend on it, which is this app's replacement for app.go
@@ -63,6 +78,9 @@ export function JournalProvider({
   const [revision, setRevision] = useState(0);
   const [openDate, setOpenDate] = useState<JournalValue['openDate']>(null);
   const guard = useRef<UnsavedGuard | null>(null);
+  const [currentDay, setCurrentDay] = useState(() => today(now()));
+
+  useEffect(() => onAppShown(() => setCurrentDay(today(now()))), [now]);
 
   const openWrite = useCallback(
     (date: JournalDate) => {
@@ -76,6 +94,7 @@ export function JournalProvider({
     () => ({
       store,
       now,
+      currentDay,
       revision,
       bump: () => setRevision((r) => r + 1),
       guard,
@@ -83,7 +102,7 @@ export function JournalProvider({
       openDate,
       openWrite,
     }),
-    [store, now, revision, onSaved, openDate, openWrite],
+    [store, now, currentDay, revision, onSaved, openDate, openWrite],
   );
 
   return <JournalContext.Provider value={value}>{children}</JournalContext.Provider>;

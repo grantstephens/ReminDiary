@@ -11,6 +11,9 @@ import { MemoriesScreen, yearsAgoLabel } from './Memories';
 
 jest.mock('../platform/confirm');
 jest.mock('../platform/themePreference');
+jest.mock('../platform/lifecycle');
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { onAppShown } = require('../platform/lifecycle') as { onAppShown: jest.Mock };
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { notify } = require('../platform/confirm') as { notify: jest.Mock };
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -34,6 +37,8 @@ beforeEach(async () => {
   notify.mockResolvedValue(undefined);
   getThemeMode.mockReset();
   getThemeMode.mockResolvedValue(null);
+  onAppShown.mockReset();
+  onAppShown.mockImplementation(() => () => {});
 });
 afterEach(async () => {
   await store.close();
@@ -235,4 +240,29 @@ describe('fallback ladder', () => {
     });
     expect(latest!.date).toBe('2031-07-20');
   });
+});
+
+test('reopening the app on a new day shows that day\'s anniversaries', async () => {
+  await store.putAll([entry('2030-08-19', 'the nineteenth'), entry('2030-08-20', 'the twentieth')]);
+  let current = now();
+  let shown: (() => void) | null = null;
+  onAppShown.mockImplementation((cb: () => void) => {
+    shown = cb;
+    return () => {};
+  });
+  const clock = () => current;
+  await render(
+    <ThemeProvider>
+      <JournalProvider store={store} now={clock}>
+        <MemoriesScreen />
+      </JournalProvider>
+    </ThemeProvider>,
+  );
+  await waitFor(() => expect(screen.getByText('the nineteenth')).toBeTruthy());
+
+  current = new Date('2031-08-20T12:00:00Z');
+  await act(async () => shown!());
+
+  await waitFor(() => expect(screen.getByText('the twentieth')).toBeTruthy());
+  expect(screen.queryByText('the nineteenth')).toBeNull();
 });

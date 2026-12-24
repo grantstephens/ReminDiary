@@ -29,7 +29,7 @@ import type { Theme } from '../theme';
  * if that ever needs re-verifying.
  */
 export function WriteScreen() {
-  const { store, now, revision, bump, guard, onSaved, openDate } = useJournal();
+  const { store, now, currentDay, revision, bump, guard, onSaved, openDate } = useJournal();
   const { theme } = useTheme();
   const styles = createStyles(theme);
 
@@ -70,11 +70,21 @@ export function WriteScreen() {
   const isToday = date === today(now());
   const dirty = text !== loaded;
 
+  // The date most recently asked for, which runs ahead of `date` while a read
+  // is in flight. Reads and re-renders interleave on a real database, so only
+  // the latest read may fill the editor, and a reload must ask for this date
+  // rather than the one still on screen.
+  const wanted = useRef(date);
+  const latestRead = useRef(0);
+
   /** show loads d into the editor, replacing whatever was there. */
   const show = useCallback(
     async (d: JournalDate) => {
+      wanted.current = d;
+      const read = ++latestRead.current;
       try {
         const entry = await store.get(d);
+        if (read !== latestRead.current) return;
         setDate(d);
         setExists(entry !== null);
         setLoaded(entry?.body ?? '');
@@ -88,9 +98,19 @@ export function WriteScreen() {
 
   // Reload on mount, and whenever an import has replaced what is underneath us.
   useEffect(() => {
-    void show(date);
+    void show(wanted.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revision]);
+
+  // A new day began while the app was away. Move on from what was "today" to
+  // the real one, but leave a day the user stepped back to, or unsaved text.
+  const lastDay = useRef(currentDay);
+  useEffect(() => {
+    const previous = lastDay.current;
+    lastDay.current = currentDay;
+    if (currentDay !== previous && wanted.current === previous && !dirty) void show(currentDay);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentDay]);
 
   /**
    * persist writes the current editor text as an entry for `date` and syncs
@@ -124,6 +144,9 @@ export function WriteScreen() {
    * tab switch or date step can stay put rather than lose the unsaved text.
    */
   const silentSave = useCallback(async (): Promise<boolean> => {
+    // Nothing to write: saving anyway would restamp `updated` on every entry
+    // that happened to be open when the app went to the background.
+    if (!dirty) return true;
     const action = plannedSave(text, exists);
     if (action === 'noop') return true;
     if (action === 'delete') {
@@ -137,7 +160,7 @@ export function WriteScreen() {
       await notify('Could not save that entry', (err as Error).message);
       return false;
     }
-  }, [text, exists, loaded, persist]);
+  }, [dirty, text, exists, loaded, persist]);
 
   // While there are unsaved edits, the navigator saves silently before
   // letting a tab press through, rather than asking.
