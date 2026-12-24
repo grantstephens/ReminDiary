@@ -17,6 +17,9 @@ import { getStreaksEnabled } from '../platform/streakPreference';
 import { useTheme } from '../ThemeContext';
 import type { Theme } from '../theme';
 
+/** How long typing has to pause before the entry is written. */
+const AUTOSAVE_MS = 1000;
+
 /**
  * Write is the home screen: a date header with day-stepping arrows, the editor,
  * and a save button.
@@ -38,6 +41,8 @@ export function WriteScreen() {
   const [text, setText] = useState('');
   const [exists, setExists] = useState(false);
   const [editing, setEditing] = useState(false);
+  // True while an autosaved entry has not been announced to the other screens.
+  const [autosaved, setAutosaved] = useState(false);
   const [yesterdayPromptDismissed, setYesterdayPromptDismissed] = useState(false);
   const hideDelay = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -89,6 +94,7 @@ export function WriteScreen() {
         setExists(entry !== null);
         setLoaded(entry?.body ?? '');
         setText(entry?.body ?? '');
+        setAutosaved(false);
       } catch (err) {
         await notify('Could not read that day', (err as Error).message);
       }
@@ -112,13 +118,8 @@ export function WriteScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentDay]);
 
-  /**
-   * persist writes the current editor text as an entry for `date` and syncs
-   * local state to match. Shared by the explicit Save button and every
-   * silent-save path below, so a failed write behaves identically wherever
-   * it happens.
-   */
-  const persist = useCallback(async () => {
+  /** write stores the editor text as the entry for `date`, returning what it stored. */
+  const write = useCallback(async () => {
     const body = trimBody(text);
     const stamp = toRfc3339Utc(now());
     const existing = await store.get(date);
@@ -129,11 +130,43 @@ export function WriteScreen() {
       created: existing?.created ?? stamp,
       updated: stamp,
     });
+    return body;
+  }, [store, date, text, now]);
+
+  /**
+   * persist writes the entry, syncs local state to match and tells the other
+   * screens. Shared by the explicit Save button and every silent-save path
+   * below, so a failed write behaves identically wherever it happens.
+   */
+  const persist = useCallback(async () => {
+    const body = await write();
     setLoaded(body);
     setText(body);
     setExists(true);
+    setAutosaved(false);
     bump();
-  }, [store, date, text, now, bump]);
+  }, [write, bump]);
+
+  // Write during pauses too, so a crash, a flat battery or a closed tab costs
+  // the last moment of typing rather than the whole entry. The editor is left
+  // exactly as typed and the other screens hear about it on the way out (see
+  // silentSave). A cleared box is left alone: deleting stays explicit.
+  useEffect(() => {
+    if (!dirty || plannedSave(text, exists) !== 'write') return;
+    const timer = setTimeout(async () => {
+      try {
+        const body = await write();
+        if (wanted.current !== date) return;
+        setLoaded(body);
+        setExists(true);
+        setAutosaved(true);
+      } catch {
+        // Still unsaved, so leaving the entry retries and reports the failure.
+      }
+    }, AUTOSAVE_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, date, dirty]);
 
   /**
    * silentSave is what leaving the current entry without pressing Save does -
@@ -146,11 +179,16 @@ export function WriteScreen() {
   const silentSave = useCallback(async (): Promise<boolean> => {
     // Nothing to write: saving anyway would restamp `updated` on every entry
     // that happened to be open when the app went to the background.
-    if (!dirty) return true;
+    if (!dirty && !autosaved) return true;
     const action = plannedSave(text, exists);
     if (action === 'noop') return true;
-    if (action === 'delete') {
-      setText(loaded);
+    if (action === 'delete' || !dirty) {
+      // Nothing left to write, only an autosave to announce.
+      if (dirty) setText(loaded);
+      if (autosaved) {
+        setAutosaved(false);
+        bump();
+      }
       return true;
     }
     try {
@@ -160,12 +198,12 @@ export function WriteScreen() {
       await notify('Could not save that entry', (err as Error).message);
       return false;
     }
-  }, [dirty, text, exists, loaded, persist]);
+  }, [dirty, autosaved, text, exists, loaded, persist, bump]);
 
-  // While there are unsaved edits, the navigator saves silently before
-  // letting a tab press through, rather than asking.
+  // While there are unsaved or unannounced edits, the navigator saves silently
+  // before letting a tab press through, rather than asking.
   useEffect(() => {
-    if (!dirty) {
+    if (!dirty && !autosaved) {
       guard.current = null;
       return;
     }
@@ -173,7 +211,7 @@ export function WriteScreen() {
     return () => {
       guard.current = null;
     };
-  }, [dirty, guard, silentSave]);
+  }, [dirty, autosaved, guard, silentSave]);
 
   // The same silent save runs when the app is about to leave the foreground,
   // so backgrounding or closing it never loses what was being written.
@@ -196,13 +234,10 @@ export function WriteScreen() {
    */
   const goTo = useCallback(
     async (target: JournalDate) => {
-      if (dirty) {
-        const ok = await silentSave();
-        if (!ok) return;
-      }
+      if (!(await silentSave())) return;
       await show(target);
     },
-    [dirty, silentSave, show],
+    [silentSave, show],
   );
 
   const step = async (days: number) => {
@@ -239,6 +274,7 @@ export function WriteScreen() {
       setLoaded('');
       setText('');
       setExists(false);
+      setAutosaved(false);
       bump();
       guard.current = null;
       onSaved(date);
