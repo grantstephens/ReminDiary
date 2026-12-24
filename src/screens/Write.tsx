@@ -144,6 +144,9 @@ export function WriteScreen() {
    * tab switch or date step can stay put rather than lose the unsaved text.
    */
   const silentSave = useCallback(async (): Promise<boolean> => {
+    // Nothing to write: saving anyway would restamp `updated` on every entry
+    // that happened to be open when the app went to the background.
+    if (!dirty) return true;
     const action = plannedSave(text, exists);
     if (action === 'noop') return true;
     if (action === 'delete') {
@@ -157,7 +160,7 @@ export function WriteScreen() {
       await notify('Could not save that entry', (err as Error).message);
       return false;
     }
-  }, [text, exists, loaded, persist]);
+  }, [dirty, text, exists, loaded, persist]);
 
   // While there are unsaved edits, the navigator saves silently before
   // letting a tab press through, rather than asking.

@@ -588,6 +588,31 @@ test('backgrounding the app silently saves unsaved edits', async () => {
 // Subscribing to onAppHidden with it as a direct effect dependency would
 // tear down and re-add the underlying native AppState / DOM visibilitychange
 // listener on every character typed instead of once per mount.
+test('backgrounding the app does not restamp an entry that was only read', async () => {
+  const entry = {
+    date: '2026-08-19',
+    body: 'read, not edited',
+    created: '2020-01-01T00:00:00Z',
+    updated: '2020-01-01T00:00:00Z',
+  };
+  await store.put(entry);
+  let hidden: (() => void) | null = null;
+  onAppHidden.mockImplementation((cb: () => void) => {
+    hidden = cb;
+    return () => {};
+  });
+  await renderWrite(store);
+  await waitFor(() =>
+    expect(screen.getByTestId('write-body').props.value).toBe('read, not edited'),
+  );
+
+  await act(async () => {
+    hidden!();
+  });
+
+  expect(await store.get('2026-08-19')).toEqual(entry);
+});
+
 test('the app-hidden subscription is not torn down and re-added on every keystroke', async () => {
   await renderWrite(store);
   await fireEvent.changeText(screen.getByTestId('write-body'), 'a');
