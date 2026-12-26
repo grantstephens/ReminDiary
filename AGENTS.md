@@ -89,8 +89,8 @@ nothing imports from `src/screens` except `App.tsx`.
 - **Saving today prompts for yesterday when it's missing.** An explicit save of today's
   entry checks the previous calendar day; if it's blank, `confirm()` offers to load
   yesterday into the editor before navigating to Memories. Silent saves (tab switches,
-  date steps, app backgrounding) never prompt; a declined prompt is suppressed for the
-  rest of the session. The "Show streaks and nudges" toggle in Settings (on by default) turns
+  date steps, app backgrounding, and a pause in typing) never prompt; a declined prompt
+  is suppressed for the rest of the session. The "Show streaks and nudges" toggle in Settings (on by default) turns
   off both this prompt and the streak lines in Settings stats; stats stay derived either way.
 - **Memory selection prefers anniversaries.** When today has no anniversary entry, fall
   back to the most interesting period memory (`findInterestingPeriodMemory`), surfaced

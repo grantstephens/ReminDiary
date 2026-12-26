@@ -783,3 +783,112 @@ test('reopening on a later day leaves a day the user had stepped back to', async
 
   expect(screen.getByTestId('write-header').props.children).toBe('Tue 18 Aug 2026');
 });
+
+/** waitFor options that outlast the autosave pause. */
+const AFTER_PAUSE = { timeout: 4000 };
+
+/** idle lets the autosave pause pass without anything happening. */
+async function idle() {
+  const start = Date.now();
+  await waitFor(() => expect(Date.now() - start).toBeGreaterThan(1300), AFTER_PAUSE);
+}
+
+function RevisionProbe({ onRender }: { onRender: (revision: number) => void }) {
+  onRender(useJournal().revision);
+  return null;
+}
+
+test('a pause in typing writes the entry and leaves the editor as typed', async () => {
+  await renderWrite(store);
+  await fireEvent.changeText(screen.getByTestId('write-body'), 'half a thought\n');
+
+  await waitFor(async () => {
+    expect((await store.get('2026-08-19'))?.body).toBe('half a thought');
+  }, AFTER_PAUSE);
+  expect(screen.getByTestId('write-body').props.value).toBe('half a thought\n');
+  expect(onSaved).not.toHaveBeenCalled();
+});
+
+test('leaving after an autosave still tells the other screens', async () => {
+  let guardRef: React.MutableRefObject<UnsavedGuard | null> | null = null;
+  let revision = 0;
+  await render(
+    <ThemeProvider>
+      <JournalProvider store={store} now={now} onSaved={onSaved}>
+        <WriteScreen />
+        <GuardProbe onReady={(g) => { guardRef = g; }} />
+        <RevisionProbe onRender={(r) => { revision = r; }} />
+      </JournalProvider>
+    </ThemeProvider>,
+  );
+  await waitFor(() => expect(screen.getByTestId('write-header')).toBeTruthy());
+
+  await fireEvent.changeText(screen.getByTestId('write-body'), 'done for today');
+  await waitFor(async () => {
+    expect(await store.get('2026-08-19')).not.toBeNull();
+  }, AFTER_PAUSE);
+  await idle();
+  expect(revision).toBe(0);
+
+  await act(async () => {
+    await guardRef!.current!();
+  });
+  await waitFor(() => expect(revision).toBe(1));
+  await waitFor(() => expect(guardRef!.current).toBeNull());
+});
+
+test('pausing over a cleared box deletes nothing', async () => {
+  const entry = {
+    date: '2026-08-19',
+    body: 'keep me',
+    created: '2020-01-01T00:00:00Z',
+    updated: '2020-01-01T00:00:00Z',
+  };
+  await store.put(entry);
+  await renderWrite(store);
+  await waitFor(() => expect(screen.getByTestId('write-body').props.value).toBe('keep me'));
+
+  await fireEvent.changeText(screen.getByTestId('write-body'), '');
+  await idle();
+
+  expect(await store.get('2026-08-19')).toEqual(entry);
+});
+
+test('an autosave finishing after a step away leaves the new day alone', async () => {
+  let release: (() => void) | null = null;
+  const stallFirstPut: Store = {
+    ...deferredReads(store),
+    put: async (entry) => {
+      if (release === null) {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+      }
+      await store.put(entry);
+    },
+  };
+  let guardRef: React.MutableRefObject<UnsavedGuard | null> | null = null;
+  await render(
+    <ThemeProvider>
+      <JournalProvider store={stallFirstPut} now={now} onSaved={onSaved}>
+        <WriteScreen />
+        <GuardProbe onReady={(g) => { guardRef = g; }} />
+      </JournalProvider>
+    </ThemeProvider>,
+  );
+  await settle();
+  await fireEvent.changeText(screen.getByTestId('write-body'), 'mid-sentence');
+  await waitFor(() => expect(release).not.toBeNull(), AFTER_PAUSE);
+
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('write-prev'));
+  });
+  await settle();
+  await act(async () => release!());
+  await settle();
+
+  expect(screen.getByTestId('write-header').props.children).toBe('Tue 18 Aug 2026');
+  expect(screen.getByTestId('write-body').props.value).toBe('');
+  // Nothing of the old day's is pending against the new one.
+  expect(guardRef!.current).toBeNull();
+});
