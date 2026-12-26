@@ -1,0 +1,9 @@
+Your writing is now saved as you go, after a short pause. To remove a new entry, clear it and tap Save.
+
+Fixed:
+- The editor could jump back to the wrong day
+- After a night in the background it still showed yesterday
+- Leaving the app no longer changes the saved time of an untouched entry
+- On the web, Import and Export no longer stay disabled after you cancel
+
+The app is also smaller to download.
