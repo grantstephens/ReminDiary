@@ -38,16 +38,17 @@ export function emptyMemoriesText(day: JournalDate): string {
  * anniversaries means a dozen entries in one scrollable list.
  */
 export function MemoriesScreen() {
-  const { store, now, revision, openWrite } = useJournal();
+  const { store, now, currentDay, revision, openWrite } = useJournal();
   const { theme } = useTheme();
   const styles = createStyles(theme);
   const [shown, setShown] = useState<Entry[]>([]);
   const [fallback, setFallback] = useState<{ entry: Entry; label: string } | null>(null);
   const [day, setDay] = useState<JournalDate>(() => today(now()));
 
-  // revision is the refresh trigger, not screen focus. Nothing but this app
-  // can change the data, and every path that does bumps it — so a plain effect
-  // is both sufficient and testable without mounting a navigator.
+  // revision and currentDay are the refresh triggers, not screen focus. Nothing
+  // but this app can change the data, and every path that does bumps revision —
+  // so a plain effect is both sufficient and testable without mounting a
+  // navigator.
   useEffect(() => {
     let cancelled = false;
     const current = today(now());
@@ -88,7 +89,7 @@ export function MemoriesScreen() {
     return () => {
       cancelled = true;
     };
-  }, [store, now, revision]);
+  }, [store, now, currentDay, revision]);
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.list}>

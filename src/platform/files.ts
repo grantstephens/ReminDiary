@@ -16,11 +16,8 @@ export interface PickedFile {
 /**
  * pickCsv asks for a file and reads it as UTF-8 text.
  *
- * Resolves null when the user cancels — on native. A browser fires no event
- * for a dismissed file dialog, so on web a cancelled pick simply never
- * resolves. Nothing is waiting on it but a dialog that should not appear, so
- * that is harmless; it is documented here because the contract otherwise
- * reads as though null were guaranteed on both targets.
+ * Resolves null when the user cancels, and rejects when the chosen file cannot
+ * be read.
  */
 export declare function pickCsv(): Promise<PickedFile | null>;
 

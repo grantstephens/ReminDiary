@@ -65,7 +65,7 @@ export function formatImportResult(result: ImportResult): string {
  * handful of low-traffic, non-writing concerns across two tabs.
  */
 export function SettingsScreen() {
-  const { store, now, revision, bump } = useJournal();
+  const { store, now, currentDay, revision, bump } = useJournal();
   const { theme, mode, setMode } = useTheme();
   const styles = createStyles(theme);
   const [stats, setStats] = useState<Stats>(EMPTY);
@@ -118,7 +118,7 @@ export function SettingsScreen() {
     return () => {
       cancelled = true;
     };
-  }, [store, now, revision]);
+  }, [store, now, currentDay, revision]);
 
   const openImportHelp = () => {
     Linking.openURL('https://remindiary.hub13.xyz/import/').catch((err: unknown) => {

@@ -18,7 +18,10 @@ const { confirm, notify } = require('../platform/confirm') as {
 
 jest.mock('../platform/lifecycle');
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { onAppHidden } = require('../platform/lifecycle') as { onAppHidden: jest.Mock };
+const { onAppHidden, onAppShown } = require('../platform/lifecycle') as {
+  onAppHidden: jest.Mock;
+  onAppShown: jest.Mock;
+};
 
 jest.mock('../platform/streakPreference');
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -57,6 +60,8 @@ beforeEach(async () => {
   notify.mockResolvedValue(undefined);
   onAppHidden.mockReset();
   onAppHidden.mockImplementation(() => () => {});
+  onAppShown.mockReset();
+  onAppShown.mockImplementation(() => () => {});
   getStreaksEnabled.mockReset();
   getStreaksEnabled.mockResolvedValue(true);
   getThemeMode.mockReset();
@@ -583,6 +588,31 @@ test('backgrounding the app silently saves unsaved edits', async () => {
 // Subscribing to onAppHidden with it as a direct effect dependency would
 // tear down and re-add the underlying native AppState / DOM visibilitychange
 // listener on every character typed instead of once per mount.
+test('backgrounding the app does not restamp an entry that was only read', async () => {
+  const entry = {
+    date: '2026-08-19',
+    body: 'read, not edited',
+    created: '2020-01-01T00:00:00Z',
+    updated: '2020-01-01T00:00:00Z',
+  };
+  await store.put(entry);
+  let hidden: (() => void) | null = null;
+  onAppHidden.mockImplementation((cb: () => void) => {
+    hidden = cb;
+    return () => {};
+  });
+  await renderWrite(store);
+  await waitFor(() =>
+    expect(screen.getByTestId('write-body').props.value).toBe('read, not edited'),
+  );
+
+  await act(async () => {
+    hidden!();
+  });
+
+  expect(await store.get('2026-08-19')).toEqual(entry);
+});
+
 test('the app-hidden subscription is not torn down and re-added on every keystroke', async () => {
   await renderWrite(store);
   await fireEvent.changeText(screen.getByTestId('write-body'), 'a');
@@ -627,4 +657,129 @@ test('opening a memory loads that date, silently saving unsaved edits to today f
   await waitFor(async () => {
     expect((await store.get('2026-08-19'))?.body).toBe('unsaved edit for today');
   });
+});
+
+/**
+ * A real database answers on a later turn of the event loop, after React has
+ * had a chance to re-render. node:sqlite resolves in microtasks, which hides
+ * any ordering bug between overlapping reads.
+ */
+function deferredReads(inner: Store): Store {
+  return {
+    get: async (d) => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return inner.get(d);
+    },
+    put: inner.put.bind(inner),
+    putAll: inner.putAll.bind(inner),
+    delete: inner.delete.bind(inner),
+    onThisDay: inner.onThisDay.bind(inner),
+    dates: inner.dates.bind(inner),
+    all: inner.all.bind(inner),
+    close: inner.close.bind(inner),
+  };
+}
+
+// Deliberately waitFor rather than act: act holds every re-render until it
+// exits, which would reorder the very reads this is about.
+async function settle() {
+  const start = Date.now();
+  await waitFor(() => expect(Date.now() - start).toBeGreaterThan(60));
+}
+
+test('stepping away from unsaved edits stays on the new day once every read has landed', async () => {
+  await renderWrite(deferredReads(store));
+  await settle();
+  await fireEvent.changeText(screen.getByTestId('write-body'), 'unsaved');
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('write-prev'));
+  });
+  await settle();
+  expect(screen.getByTestId('write-header').props.children).toBe('Tue 18 Aug 2026');
+  expect(screen.getByTestId('write-body').props.value).toBe('');
+  expect((await store.get('2026-08-19'))?.body).toBe('unsaved');
+});
+
+test('tapping a memory with unsaved edits stays on that memory once every read has landed', async () => {
+  await store.put({
+    date: '2026-08-10',
+    body: 'old memory',
+    created: '2020-01-01T00:00:00Z',
+    updated: '2020-01-01T00:00:00Z',
+  });
+  const slow = deferredReads(store);
+  let openWrite: ((date: JournalDate) => void) | null = null;
+  await render(
+    <ThemeProvider>
+      <JournalProvider store={slow} now={now} onSaved={onSaved}>
+        <WriteScreen />
+        <OpenWriteProbe onReady={(fn) => { openWrite = fn; }} />
+      </JournalProvider>
+    </ThemeProvider>,
+  );
+  await settle();
+  await fireEvent.changeText(screen.getByTestId('write-body'), 'unsaved edit for today');
+  await act(async () => {
+    openWrite!('2026-08-10');
+  });
+  await settle();
+  expect(screen.getByTestId('write-body').props.value).toBe('old memory');
+});
+
+/** renderAcrossDays mounts Write with a movable clock and returns "reopen the app on". */
+async function renderAcrossDays() {
+  let current = NOW;
+  const shown: (() => void)[] = [];
+  onAppShown.mockImplementation((cb: () => void) => {
+    shown.push(cb);
+    return () => {};
+  });
+  const clock = () => current;
+  await render(
+    <ThemeProvider>
+      <JournalProvider store={store} now={clock} onSaved={onSaved}>
+        <WriteScreen />
+      </JournalProvider>
+    </ThemeProvider>,
+  );
+  await waitFor(() => expect(screen.getByTestId('write-header')).toBeTruthy());
+  return async (iso: string) => {
+    current = new Date(iso);
+    await act(async () => shown.forEach((cb) => cb()));
+  };
+}
+
+test('reopening on a later day moves the editor on from the old today', async () => {
+  await store.put({
+    date: '2026-08-19',
+    body: 'written last night',
+    created: '2026-08-19T12:00:00Z',
+    updated: '2026-08-19T12:00:00Z',
+  });
+  const reopenOn = await renderAcrossDays();
+  await waitFor(() =>
+    expect(screen.getByTestId('write-body').props.value).toBe('written last night'),
+  );
+
+  await reopenOn('2026-08-20T12:00:00Z');
+
+  await waitFor(() =>
+    expect(screen.getByTestId('write-header').props.children).toBe('Thu 20 Aug 2026'),
+  );
+  expect(screen.getByTestId('write-body').props.value).toBe('');
+  expect(screen.getByTestId('write-badge').props.children).toBe('today');
+});
+
+test('reopening on a later day leaves a day the user had stepped back to', async () => {
+  const reopenOn = await renderAcrossDays();
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('write-prev'));
+  });
+  await waitFor(() =>
+    expect(screen.getByTestId('write-header').props.children).toBe('Tue 18 Aug 2026'),
+  );
+
+  await reopenOn('2026-08-20T12:00:00Z');
+
+  expect(screen.getByTestId('write-header').props.children).toBe('Tue 18 Aug 2026');
 });
