@@ -217,7 +217,7 @@ describe('data section', () => {
   });
 
   test('the CSV format link opens the import help page', async () => {
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue();
     await renderSettings();
     await act(async () => {
       fireEvent.press(screen.getByTestId('data-import-help'));

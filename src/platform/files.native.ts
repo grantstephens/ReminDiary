@@ -37,7 +37,7 @@ export async function saveCsv(name: string, text: string): Promise<string> {
   // the last one has the same dated name.
   if (file.exists) file.delete();
   file.create();
-  await file.write(text);
+  file.writeSync(text);
 
   if (!(await Sharing.isAvailableAsync())) {
     // No share target at all. The file is written and named; say so rather

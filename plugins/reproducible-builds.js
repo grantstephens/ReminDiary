@@ -9,7 +9,7 @@
 //
 // See plugins/reproducible-builds.gradle for what it does and why.
 
-const { withAppBuildGradle } = require('expo/config-plugins');
+const { withAppBuildGradle, withGradleProperties } = require('expo/config-plugins');
 const fs = require('fs');
 const path = require('path');
 
@@ -17,7 +17,19 @@ const SCRIPT_NAME = 'reproducible-builds.gradle';
 const APPLY_LINE = `apply from: rootProject.file('${SCRIPT_NAME}')`;
 const ANCHOR = 'apply plugin: "com.facebook.react"';
 
+// expo-modules-core ships prebuilt native libraries and uses them by default.
+// F-Droid does not allow prebuilt binaries, and the reference APKs must be
+// built from the same inputs as F-Droid's, so compile them from source.
+const BUILD_CORE_FROM_SOURCE = { type: 'property', key: 'expo.core.buildFromSource', value: 'true' };
+
 module.exports = function withReproducibleBuilds(config) {
+  config = withGradleProperties(config, (mod) => {
+    mod.modResults = mod.modResults.filter(
+      (i) => !(i.type === 'property' && i.key === BUILD_CORE_FROM_SOURCE.key),
+    );
+    mod.modResults.push(BUILD_CORE_FROM_SOURCE);
+    return mod;
+  });
   return withAppBuildGradle(config, (mod) => {
     if (mod.modResults.language !== 'groovy') {
       throw new Error(`withReproducibleBuilds: expected groovy, got ${mod.modResults.language}`);

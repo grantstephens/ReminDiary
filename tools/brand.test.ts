@@ -21,7 +21,8 @@ describe('icon config', () => {
     expect(app.android.adaptiveIcon.backgroundColor).toBe('#6B7B4E');
   });
   test('splash background is the icon olive (charcoal dropped)', () => {
-    expect(app.splash.backgroundColor).toBe('#6B7B4E');
+    const [, splash] = app.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-splash-screen');
+    expect(splash.backgroundColor).toBe('#6B7B4E');
   });
 });
 
