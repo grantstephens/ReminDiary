@@ -1,5 +1,5 @@
 # Toolchain for this repository. Run `mise install` after cloning.
 [tools]
-# Expo SDK 57 wants Node 20 or newer.
+# Expo SDK 58 wants Node 22.13 or newer.
 node = "24.16.0"
 "pipx:fdroidserver" = "2.4.5"

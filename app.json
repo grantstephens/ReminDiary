@@ -6,12 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#6B7B4E"
-    },
     "android": {
       "package": "xyz.hub13.remindiary",
       "adaptiveIcon": {
@@ -26,7 +20,6 @@
         "android.permission.VIBRATE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
-      "edgeToEdgeEnabled": true,
       "softwareKeyboardLayoutMode": "pan"
     },
     "web": {
@@ -38,7 +31,17 @@
       "expo-sqlite",
       "expo-sharing",
       "expo-asset",
-      "./plugins/reproducible-builds.js"
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#6B7B4E"
+        }
+      ],
+      "./plugins/reproducible-builds.js",
+      "expo-status-bar",
+      "expo-font"
     ]
   }
 }

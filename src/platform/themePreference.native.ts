@@ -21,5 +21,5 @@ export async function getThemeMode(): Promise<ThemeMode | null> {
 export async function setThemeMode(mode: ThemeMode): Promise<void> {
   if (file.exists) file.delete();
   file.create();
-  await file.write(JSON.stringify({ mode }));
+  file.writeSync(JSON.stringify({ mode }));
 }

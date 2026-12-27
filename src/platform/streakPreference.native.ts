@@ -16,5 +16,5 @@ export async function getStreaksEnabled(): Promise<boolean> {
 export async function setStreaksEnabled(enabled: boolean): Promise<void> {
   if (file.exists) file.delete();
   file.create();
-  await file.write(JSON.stringify({ enabled }));
+  file.writeSync(JSON.stringify({ enabled }));
 }
