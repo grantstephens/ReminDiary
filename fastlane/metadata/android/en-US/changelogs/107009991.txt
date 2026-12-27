@@ -1,0 +1,1 @@
+Updated the framework the app is built on (Expo SDK 58). No new features; everything should work as before.
