@@ -22,13 +22,13 @@
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
-    "@testing-library/react-native": "^14.1.1",
+    "@testing-library/react-native": "^14.1.0",
     "@types/jest": "30.0.0",
-    "@types/node": "^26.6.12",
+    "@types/node": "^26.6.6",
     "@types/react": "~19.2.2",
     "babel-preset-expo": "~57.0.17",
-    "fake-indexeddb": "^6.2.9",
-    "jest": "~30.5.2",
+    "fake-indexeddb": "^6.2.8",
+    "jest": "^30.5.2",
     "jest-expo": "~57.0.6",
     "typescript": "~7.0.2"
   },
