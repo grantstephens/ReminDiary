@@ -97,26 +97,38 @@
   <header>
     <a class="back" href="/">&larr; ReminDiary</a>
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated 2026-09-17</p>
+    <p class="updated">Last updated 28 December 2026</p>
   </header>
 
   <div class="summary">
     <p>
-      ReminDiary is built to work fully offline. Your journal entries never leave
-      your device unless you export them yourself. The only network activity
-      the app performs at all is a single opt-in, <strong>off-by-default</strong>
-      analytics toggle in Settings, which — when turned on — reports which
-      screen you're on. Nothing else. No entry content, no dates, no account,
-      no device identifier.
+      ReminDiary is built to work fully offline. We never receive your journal
+      entries. The only thing the app itself sends is an opt-in,
+      <strong>off-by-default</strong> analytics event, turned on in Settings,
+      which reports which tab you're on. No entry content, no entry dates and no
+      account.
     </p>
   </div>
 
+  <h2>Who is responsible</h2>
+  <p>
+    The data controller is Grant Stephens, a sole trader trading as hub13.
+    Contact: <a href="mailto:hello@hub13.xyz">hello@hub13.xyz</a>. The general
+    notice for hub13 projects is at
+    <a href="https://hub13.xyz/privacy/">hub13.xyz/privacy</a>.
+  </p>
+
   <h2>Your journal entries</h2>
   <p>
-    Entries are stored locally on your device — SQLite on Android, IndexedDB in
-    a browser. They are never transmitted anywhere by the app itself. CSV
-    export/import moves data between a file and your device's storage; both
-    stay entirely under your control.
+    Entries are stored locally on your device: SQLite on Android, IndexedDB in
+    a browser. Your settings (analytics, streaks and theme) are also stored on
+    the device, in small files on Android or in <code>localStorage</code> in a
+    browser. The browser storage is only what the app needs to do what you ask,
+    and the app sets no cookies. The app never uploads any of this. CSV export
+    writes a file (on Android, a copy stays in the app's cache) and hands it to
+    the share sheet, so it goes only where you send it. You keep your entries
+    until you delete them, clear the app's or site's data, or uninstall (see
+    backups below).
   </p>
 
   <h2>Android's automatic backup</h2>
@@ -140,8 +152,8 @@
     Settings has a toggle, off by default, labelled "Share anonymous usage
     analytics." Turning it on sends a screen-view event — nothing more —
     to a self-hosted <a href="https://umami.is">Umami</a> instance
-    the developer runs, each time you switch between the Write, Memories, and
-    Settings tabs.
+    the developer runs, when the app opens and each time you switch between
+    the Write, Memories and Settings tabs.
   </p>
 
   <table>
@@ -159,19 +171,23 @@
     </tr>
   </table>
 
-  <p>That's the entire payload. It never includes:</p>
+  <p>
+    The event also carries our site ID for the app. As with any web request, the
+    server receives your IP address and a browser or app identifier. That's
+    everything the app sends. It never includes:
+  </p>
   <ul>
     <li>Anything you've written — no entry content, ever</li>
     <li>Which date you're viewing or editing</li>
-    <li>Any account, username, or device identifier the app controls</li>
+    <li>Any account, username, or device identifier created by the app</li>
     <li>Precise location, contacts, or any other device data</li>
   </ul>
 
   <p>
-    Umami counts unique visits without cookies: it derives a session identifier
-    server-side from the requesting IP address and browser/app identifier,
-    salted and rotated on its own schedule, and does not persist a long-lived
-    identifier tying your visits together over time.
+    Umami uses no cookies. From the IP address and browser or app identifier it
+    works out an approximate location (country, region, city), the device type,
+    operating system and browser, and a visit identifier made with a rotating
+    salt. It does not store the IP address.
   </p>
 
   <h2>Turning it off</h2>
@@ -179,6 +195,56 @@
     Open Settings and switch "Share anonymous usage analytics" off at any
     time. No event is sent while it's off, including the very first launch —
     it defaults to off and nothing is sent until you deliberately turn it on.
+  </p>
+
+  <h2>This website</h2>
+  <p>
+    This site sets no cookies and runs no analytics or other scripts. It is
+    hosted on Cloudflare Pages, so Cloudflare processes your IP address and
+    request details to deliver and protect it. Following a link to GitHub or
+    F-Droid takes you to their sites, under their own policies.
+  </p>
+
+  <h2>Why we use data, and our lawful basis</h2>
+  <table>
+    <tr><th>Purpose</th><th>Lawful basis</th></tr>
+    <tr><td>Analytics, if you turn it on: seeing which parts of the app are used</td>
+      <td>Legitimate interests in improving the app</td></tr>
+    <tr><td>Serving and protecting this website and the analytics server</td>
+      <td>Legitimate interests in running a working, secure service</td></tr>
+    <tr><td>Answering your emails</td>
+      <td>Legitimate interests in replying to you</td></tr>
+  </table>
+
+  <h2>Who else handles it, and where</h2>
+  <p>
+    Umami runs on our own server in the UK. Traffic to it passes through
+    Cloudflare, which also hosts this website. Our server's security software
+    may block abusive IP addresses and report them to CrowdSec. Email is handled
+    by our email provider. Cloudflare and other providers may process data
+    outside the UK, using safeguards such as UK adequacy arrangements (including
+    the UK Extension to the EU-US Data Privacy Framework) or standard
+    contractual clauses. We don't sell your data.
+  </p>
+
+  <h2>How long it is kept</h2>
+  <ul>
+    <li>Analytics records: for as long as we use them to understand how the app
+      is used, or until you ask us to delete them.</li>
+    <li>Server logs (IP address, time, request): until automatic log rotation
+      deletes them, unless needed to deal with abuse.</li>
+    <li>Emails: as long as needed to deal with your question.</li>
+  </ul>
+
+  <h2>Your rights</h2>
+  <p>
+    Under UK data protection law you can ask for access to your personal data,
+    have it corrected or erased, restrict or object to its use (including any
+    use based on legitimate interests), and receive a copy in a portable form.
+    Email <a href="mailto:hello@hub13.xyz">hello@hub13.xyz</a>. We may not be
+    able to tell which records are yours, because there are no accounts. You can
+    also complain to the
+    <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner's Office</a>.
   </p>
 
   <h2>Changes to this policy</h2>
@@ -191,7 +257,8 @@
   </p>
 
   <footer>
-    Questions or concerns: open an issue on
+    Questions or concerns: email
+    <a href="mailto:hello@hub13.xyz">hello@hub13.xyz</a> or open an issue on
     <a href="https://github.com/grantstephens/ReminDiary/issues">GitHub</a>.
   </footer>
 </main>
