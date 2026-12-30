@@ -1,0 +1,1 @@
+On the Memories tab, swipe or use the arrows to look at other days, or jump to the same date in another year, and fill in entries you missed. Fixed the cut-off tab bar labels.
