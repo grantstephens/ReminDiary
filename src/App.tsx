@@ -9,7 +9,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ActivityIndicator,
   Text,
@@ -46,6 +46,12 @@ const { LightTheme: NavLightTheme, DarkTheme: NavDarkTheme } = adaptNavigationTh
 export type TabName = 'Write' | 'Memories' | 'Settings';
 
 const Tab = createBottomTabNavigator();
+
+/**
+ * react-navigation's default bar is 49 high, which the 32-high icon pill, the
+ * label under it and the item padding overflow, cutting the label in half.
+ */
+const TAB_BAR_HEIGHT = 64;
 
 const TAB_ICONS: Record<TabName, keyof typeof MaterialCommunityIcons.glyphMap> = {
   Write: 'pencil-outline',
@@ -247,6 +253,7 @@ export function handleTabPress(
 function Tabs() {
   const { guard } = useJournal();
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
       // Bottom placement keeps the tabs thumb-reachable on a phone, and
@@ -255,7 +262,12 @@ function Tabs() {
         headerShown: false,
         tabBarActiveTintColor: theme.colors.onSecondaryContainer,
         tabBarInactiveTintColor: theme.colors.onSurfaceVariant,
-        tabBarStyle: { backgroundColor: theme.colors.elevation.level2, borderTopWidth: 0 },
+        tabBarStyle: {
+          backgroundColor: theme.colors.elevation.level2,
+          borderTopWidth: 0,
+          // A fixed height replaces the default, bottom inset included.
+          height: TAB_BAR_HEIGHT + insets.bottom,
+        },
         tabBarLabelStyle: theme.fonts.labelMedium,
         // react-navigation's Material tab item wraps icon+label in
         // overflow:'hidden' (to clip the Android ripple) and only reserves a
