@@ -106,6 +106,20 @@ export function addDays(d: JournalDate, days: number): JournalDate {
   return isoFromUtc(t);
 }
 
+/**
+ * stepYear returns the same month and day in the nearest earlier (-1) or later
+ * (1) year that has it, so 29 February skips to another leap year.
+ */
+export function stepYear(d: JournalDate, direction: -1 | 1): JournalDate {
+  let year = yearOf(d);
+  let found: JournalDate | null = null;
+  while (found === null) {
+    year += direction;
+    found = tryParseDate(`${pad(year, 4)}${d.slice(4)}`);
+  }
+  return found;
+}
+
 export function yearOf(d: JournalDate): number {
   return toUtcTime(d).getUTCFullYear();
 }

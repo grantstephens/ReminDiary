@@ -1,5 +1,6 @@
 import {
   addDays,
+  stepYear,
   dayOf,
   displayDate,
   displayDayMonth,
@@ -160,4 +161,11 @@ describe('RFC3339', () => {
   ])('rejects the impossible date %s', (raw) => {
     expect(parseRfc3339(raw)).toBeNull();
   });
+});
+
+test('stepYear keeps the month and day, skipping years without a 29 February', () => {
+  expect(stepYear('2026-12-30', -1)).toBe('2025-12-30');
+  expect(stepYear('2025-12-30', 1)).toBe('2026-12-30');
+  expect(stepYear('2028-02-29', -1)).toBe('2024-02-29');
+  expect(stepYear('2096-02-29', 1)).toBe('2104-02-29');
 });

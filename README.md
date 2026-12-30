@@ -53,7 +53,9 @@ app is signed with the project's own key rather than distributed through Play.
 Three screens:
 
 - **Write** — today's entry, one per calendar date. Saving reveals your Memories.
-- **Memories** — what you wrote on this date in previous years, newest first, labelled
+- **Memories** — swipe or use the arrows to look at neighbouring days, or the year buttons
+  for the same date in another year, and fill in a missed one. It shows what you wrote on
+  this date in previous years, newest first, labelled
   "1 year ago", "2 years ago" and so on. Empty until you have a year of history.
 - **Settings** — current streak, longest streak, total entries, the date you started
   (an unwritten *today* does not break your streak; an unwritten *yesterday* does), CSV

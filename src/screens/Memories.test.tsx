@@ -242,6 +242,99 @@ describe('fallback ladder', () => {
   });
 });
 
+describe('looking at neighbouring days', () => {
+  const press = async (testID: string) => {
+    await act(async () => {
+      fireEvent.press(screen.getByTestId(testID));
+    });
+  };
+
+  test('stepping back shows that day, this year included, and back to today drops it again', async () => {
+    await store.putAll([
+      entry('2031-08-19', 'today'),
+      entry('2031-08-18', 'yesterday'),
+      entry('2030-08-18', 'a year before yesterday'),
+      entry('2030-08-19', 'last year'),
+    ]);
+    await renderMemories();
+    await waitFor(() => expect(screen.getByText('last year')).toBeTruthy());
+
+    await press('memories-prev');
+    await waitFor(() => expect(screen.getByText('yesterday')).toBeTruthy());
+    expect(screen.getByText('a year before yesterday')).toBeTruthy();
+    expect(screen.queryByText('last year')).toBeNull();
+    expect(screen.queryByTestId('memories-add')).toBeNull();
+
+    await press('memories-today');
+    await waitFor(() => expect(screen.getByText('last year')).toBeTruthy());
+    expect(screen.queryByText('today')).toBeNull();
+  });
+
+  test('a blank past day offers to write it', async () => {
+    let latest: JournalValue['openDate'] = null;
+    await render(
+      <ThemeProvider>
+        <JournalProvider store={store} now={now}>
+          <MemoriesScreen />
+          <OpenDateProbe onReady={(value) => { latest = value; }} />
+        </JournalProvider>
+      </ThemeProvider>,
+    );
+
+    await press('memories-prev');
+    await press('memories-prev');
+    await waitFor(() => expect(screen.getByTestId('memories-add')).toBeTruthy());
+    await press('memories-add');
+    expect(latest!.date).toBe('2031-08-17');
+  });
+
+  test('jumping back a year offers to write that date, with ages counted from today', async () => {
+    await store.putAll([
+      entry('2031-08-19', 'today'),
+      entry('2029-08-19', 'two years back'),
+    ]);
+    let latest: JournalValue['openDate'] = null;
+    await render(
+      <ThemeProvider>
+        <JournalProvider store={store} now={now}>
+          <MemoriesScreen />
+          <OpenDateProbe onReady={(value) => { latest = value; }} />
+        </JournalProvider>
+      </ThemeProvider>,
+    );
+    await waitFor(() => expect(screen.getByText('two years back')).toBeTruthy());
+
+    await press('memories-prev-year');
+    await waitFor(() => expect(screen.getByTestId('memories-add')).toBeTruthy());
+    const headings = screen.getAllByTestId(/memories-heading-/);
+    expect(headings.map((h) => h.props.children)).toEqual([
+      'Tue 19 Aug 2031',
+      '2029 — 2 years ago',
+    ]);
+    await press('memories-add');
+    expect(latest!.date).toBe('2030-08-19');
+
+    await press('memories-next-year');
+    await waitFor(() => expect(screen.queryByTestId('memories-today')).toBeNull());
+    expect(screen.queryByText('today')).toBeNull();
+  });
+
+  test('there is no jumping a year past today', async () => {
+    await renderMemories();
+    await press('memories-next-year');
+    expect(screen.getByTestId('memories-date').props.children).toBe('Tue 19 Aug 2031');
+  });
+
+  test('a future day shows previous years only, with nothing to add', async () => {
+    await store.putAll([entry('2030-08-20', 'the twentieth last year')]);
+    await renderMemories();
+
+    await press('memories-next');
+    await waitFor(() => expect(screen.getByText('the twentieth last year')).toBeTruthy());
+    expect(screen.queryByTestId('memories-add')).toBeNull();
+  });
+});
+
 test('reopening the app on a new day shows that day\'s anniversaries', async () => {
   await store.putAll([entry('2030-08-19', 'the nineteenth'), entry('2030-08-20', 'the twentieth')]);
   let current = now();

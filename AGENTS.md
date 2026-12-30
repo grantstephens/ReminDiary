@@ -95,7 +95,9 @@ nothing imports from `src/screens` except `App.tsx`.
 - **Memory selection prefers anniversaries.** When today has no anniversary entry, fall
   back to the most interesting period memory (`findInterestingPeriodMemory`), surfaced
   with a relative label like "last month" rather than a year count. If nothing is
-  interesting enough, the Memories screen is empty.
+  interesting enough, the Memories screen is empty. Stepping away from today on that screen,
+  by day or by year, shows that month/day up to the present (its own year included), with
+  no fallback.
 - **Import is all-or-nothing.** The whole file parses and validates first, then one
   `putAll`. Invalid rows are counted and reported per row (1-based, counting the header,
   so the number matches what a spreadsheet shows) but never abort the import. `putAll` is
